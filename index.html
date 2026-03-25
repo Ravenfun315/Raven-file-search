@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>База данных | Поиск</title>
+    <style>
+        /* Цветовая палитра в стиле CyberSec */
+        :root {
+            --bg-main: #0b0f19;
+            --bg-panel: #151b29;
+            --accent: #00f3ff;
+            --accent-hover: #00c3cc;
+            --text-main: #e2e8f0;
+            --text-muted: #94a3b8;
+            --border-color: #1e293b;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-main);
+            background-image: radial-gradient(circle at 50% 0%, #152238 0%, transparent 70%);
+            color: var(--text-main);
+            margin: 0;
+            padding: 40px 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            box-sizing: border-box;
+        }
+
+        /* Анимация появления основного контейнера */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .container {
+            background: var(--bg-panel);
+            padding: 40px;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), 0 0 15px rgba(0, 243, 255, 0.1);
+            max-width: 800px;
+            width: 100%;
+            border: 1px solid var(--border-color);
+            animation: fadeIn 0.8s ease-out;
+            position: relative;
+            z-index: 1;
+        }
+
+        h1 {
+            text-align: center;
+            color: var(--text-main);
+            font-size: 28px;
+            margin-top: 0;
+            margin-bottom: 30px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            text-shadow: 0 0 10px rgba(0, 243, 255, 0.3);
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        label {
+            color: var(--text-muted);
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        input[type="file"], input[type="text"] {
+            padding: 15px;
+            background: rgba(11, 15, 25, 0.7);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            border-radius: 8px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+            outline: none;
+        }
+
+        input[type="file"]::file-selector-button {
+            background: var(--border-color);
+            color: var(--text-main);
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-right: 15px;
+            transition: background 0.3s;
+        }
+
+        input[type="file"]::file-selector-button:hover {
+            background: var(--text-muted);
+            color: var(--bg-main);
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 10px rgba(0, 243, 255, 0.2);
+        }
+
+        button {
+            margin-top: 10px;
+            padding: 15px;
+            background-color: transparent;
+            color: var(--accent);
+            border: 2px solid var(--accent);
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        button:hover {
+            background-color: var(--accent);
+            color: var(--bg-main);
+            box-shadow: 0 0 20px rgba(0, 243, 255, 0.4);
+            transform: translateY(-2px);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .summary {
+            font-weight: bold;
+            margin: 20px 0 15px;
+            color: var(--accent);
+        }
+
+        .error {
+            color: #ff4757;
+            font-weight: bold;
+            margin-top: 15px;
+            text-align: center;
+        }
+
+        /* Анимация строк таблицы */
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-10px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            background: rgba(11, 15, 25, 0.5);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        th, td {
+            border-bottom: 1px solid var(--border-color);
+            padding: 15px;
+            text-align: left;
+        }
+
+        th {
+            background-color: rgba(0, 243, 255, 0.05);
+            color: var(--accent);
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 14px;
+            letter-spacing: 1px;
+        }
+
+        tr {
+            transition: background 0.2s;
+            animation: slideIn 0.3s ease-out forwards;
+            opacity: 0; /* Для начальной стадии анимации */
+        }
+
+        /* Задержка анимации для каждой следующей строки (до 10 строк) */
+        tr:nth-child(1) { animation-delay: 0.1s; }
+        tr:nth-child(2) { animation-delay: 0.2s; }
+        tr:nth-child(3) { animation-delay: 0.3s; }
+        tr:nth-child(4) { animation-delay: 0.4s; }
+        tr:nth-child(5) { animation-delay: 0.5s; }
+        tr:nth-child(n+6) { animation-delay: 0.6s; } /* Остальные появляются вместе */
+
+        tr:hover {
+            background-color: rgba(0, 243, 255, 0.05);
+        }
+
+        td {
+            color: var(--text-main);
+            font-family: monospace;
+            font-size: 15px;
+        }
+
+        mark {
+            background-color: rgba(0, 243, 255, 0.2);
+            color: var(--accent);
+            border-bottom: 1px solid var(--accent);
+            font-weight: bold;
+            padding: 0 2px;
+            border-radius: 2px;
+        }
+
+        /* Стили подвала (Footer) */
+        .footer {
+            margin-top: auto; /* Прижимаем к низу */
+            padding-top: 40px;
+            text-align: center;
+            font-size: 14px;
+            color: var(--text-muted);
+            animation: fadeIn 1.5s ease-out;
+        }
+
+        .footer a {
+            color: var(--accent);
+            text-decoration: none;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .footer a::after {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 1px;
+            bottom: -2px;
+            left: 0;
+            background-color: var(--accent);
+            visibility: hidden;
+            transform: scaleX(0);
+            transition: all 0.3s ease-in-out;
+        }
+
+        .footer a:hover {
+            text-shadow: 0 0 8px rgba(0, 243, 255, 0.6);
+        }
+
+        .footer a:hover::after {
+            visibility: visible;
+            transform: scaleX(1);
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Data Search Terminal</h1>
+    
+    <div class="form-group">
+        <label for="fileInput">1. Загрузите базу данных (.txt, .csv):</label>
+        <input type="file" id="fileInput">
+        
+        <label for="searchInput">2. Параметры поиска:</label>
+        <input type="text" id="searchInput" placeholder="Введите имя, номер или юзернейм...">
+        
+        <button onclick="searchInFile()">Инициировать поиск</button>
+    </div>
+
+    <div id="results"></div>
+</div>
+
+<div class="footer">
+    Сделано <a href="https://t.me/Mecha_raven315carr" target="_blank">Mecha_raven cyber security</a>
+</div>
+
+<script>
+    function escapeHTML(str) {
+        return str.replace(/[&<>'"]/g, function(tag) {
+            const charsToReplace = { '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' };
+            return charsToReplace[tag] || tag;
+        });
+    }
+
+    function escapeRegExp(string) {
+        return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+
+    function searchInFile() {
+        const fileInput = document.getElementById('fileInput');
+        const searchInput = document.getElementById('searchInput');
+        const resultsDiv = document.getElementById('results');
+
+        // Анимация очистки перед новым поиском
+        resultsDiv.style.opacity = '0';
+        
+        setTimeout(() => {
+            resultsDiv.innerHTML = '';
+            resultsDiv.style.opacity = '1';
+
+            if (fileInput.files.length === 0) {
+                resultsDiv.innerHTML = '<div class="error">Ошибка: Файл базы данных не загружен.</div>';
+                return;
+            }
+
+            const query = searchInput.value.trim();
+            if (!query) {
+                resultsDiv.innerHTML = '<div class="error">Ошибка: Пустой поисковой запрос.</div>';
+                return;
+            }
+
+            const file = fileInput.files[0];
+            const reader = new FileReader();
+
+            reader.onload = function(event) {
+                const text = event.target.result;
+                const lines = text.split('\n').filter(line => line.trim() !== ''); 
+                let foundResults = [];
+
+                const safeQueryForRegex = escapeRegExp(escapeHTML(query));
+                const highlightRegex = new RegExp(`(${safeQueryForRegex})`, 'gi');
+
+                lines.forEach((line, index) => {
+                    if (line.toLowerCase().includes(query.toLowerCase())) {
+                        let columns = line.split(/[\t;,]/);
+                        
+                        let safeCols = columns.map(col => {
+                            let safeCol = escapeHTML(col.trim());
+                            return safeCol.replace(highlightRegex, '<mark>$1</mark>');
+                        });
+
+                        let nameCol = safeCols[0] || '-';
+                        let phoneCol = safeCols[1] || '-';
+                        let userCol = safeCols[2] || '-';
+                        
+                        if (safeCols.length > 3) {
+                            userCol += ' <span style="color:#94a3b8">|</span> ' + safeCols.slice(3).join(' <span style="color:#94a3b8">|</span> ');
+                        }
+
+                        foundResults.push(
+                            `<tr>
+                                <td>${nameCol}</td>
+                                <td>${phoneCol}</td>
+                                <td>${userCol}</td>
+                            </tr>`
+                        );
+                    }
+                });
+
+                if (foundResults.length > 0) {
+                    resultsDiv.innerHTML = `
+                        <div class="summary">Найдено совпадений: ${foundResults.length}</div>
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Имя субъекта</th>
+                                    <th>Контактный номер</th>
+                                    <th>Идентификатор (Username)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${foundResults.join('')}
+                            </tbody>
+                        </table>
+                    `;
+                } else {
+                    resultsDiv.innerHTML = '<div class="error" style="color: var(--text-muted)">Совпадений в базе не обнаружено.</div>';
+                }
+            };
+
+            reader.onerror = function() {
+                resultsDiv.innerHTML = '<div class="error">Критическая ошибка при чтении файла.</div>';
+            };
+
+            reader.readAsText(file);
+        }, 200); // Небольшая задержка для плавности интерфейса
+    }
+</script>
+
+</body>
+</html>
